@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build outputs (workflow builds dist/ and runs cap sync fresh)
+dist/
+
+# Environment & secrets
+.env
+.env.*
+
+# Archives & binaries
+*.zip
+*.apk
+*.aab
+
+# Android Gradle local build & machine paths
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/app/src/main/assets/public/
+
+# IDE & OS temp files
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
