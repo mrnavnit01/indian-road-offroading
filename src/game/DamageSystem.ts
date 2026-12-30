@@ -25,7 +25,7 @@ export class DamageSystem{
      part.visible=false;const d=this.debris[this.cursor++%this.debris.length];d.root.visible=true;d.root.position.copy(part.getWorldPosition(d.root.position));d.root.rotation.copy(car.root.rotation);d.life=7;d.v.set(p.hitX*2,Math.min(4,p.hitForce*.15),p.hitZ*2);d.spin.set(2,4,-2)
     }
    }
-   if(p.hitForce>15&&car.breakables[5])car.breakables[5].rotation.x=.55;if(p.hitForce>8){car.damageParts[0].visible=true;if(Math.abs(p.hitZ)>.45)car.lightDamage=Math.min(2,car.lightDamage+1)}
+   if(p.hitForce>15&&car.breakables[5])car.breakables[5].rotation.x=.55;if(p.hull<50&&p.hitForce>10){car.damageParts[0].visible=true;if(Math.abs(p.hitZ)>.45)car.lightDamage=Math.min(2,car.lightDamage+1)}
   }
   for(const d of this.debris){if(d.life<=0)continue;d.life-=dt;if(d.life<=0){d.root.visible=false;continue}d.v.y-=9.81*dt;d.root.position.addScaledVector(d.v,dt);d.root.rotation.x+=d.spin.x*dt;d.root.rotation.z+=d.spin.z*dt
    const floor=heightAt(d.root.position.x,d.root.position.z)+.11;if(d.root.position.y<floor){d.root.position.y=floor;d.v.y=Math.abs(d.v.y)*.28;d.v.x*=.89;d.v.z*=.89;d.spin.multiplyScalar(.91)}

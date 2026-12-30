@@ -1,5 +1,6 @@
 import {Workshop} from './Workshop'
-import {useState,useRef,type ReactNode} from 'react'
+import {isMobileTouch} from '../game/Platform'
+import {useState,useRef,useEffect,type ReactNode} from 'react'
 import {ChartNoAxesColumn,Check,ChevronDown,ChevronLeft,ChevronRight,ChevronsRight,CloudRain,Flag,Fullscreen,Keyboard,Maximize,Minimize,Monitor,Moon,Rotate3D,Sun,Sunset,Volume2,VolumeX,X} from 'lucide-react'
 import {keys,quality,routes,vehicles,weather,type Snapshot} from '../game/types'
 import type {Engine} from '../game/Engine'
@@ -39,6 +40,17 @@ export function StartScreen({s,e}:Props){
  const [sheet,show]=useState('')
  const rail=useRef<HTMLDivElement>(null)
  const slide=(dir:number)=>{rail.current?.scrollBy({left:dir*320,behavior:'smooth'})}
+ useEffect(()=>{
+  // Lazily generate real 3D thumbnails for remaining vehicles without freezing startup
+  let i=4,timer=0
+  const tick=()=>{
+   if(i>=vehicles.length)return
+   e.ensureThumbnail(i++)
+   timer=window.setTimeout(tick,95)
+  }
+  timer=window.setTimeout(tick,180)
+  return ()=>window.clearTimeout(timer)
+ },[e])
  const pause=s.mode==='pause'
  function choose(id:string,label:string,icon:ReactNode,options:string[],cur:number,action:(i:number)=>void){
   return <div className={'choice '+id}>
@@ -54,9 +66,9 @@ export function StartScreen({s,e}:Props){
   {sheet&&<Workshop s={s} e={e} section={sheet} close={()=>show('')}/>}
   <header className="flex items-center justify-between">
    <div className="brand flex items-center"><Logo/><i/><div><strong>RAMPUR OPEN WORLD</strong><small>INDIA <span className="tricolor"/></small></div></div>
-   <div className="flex gap-2.5 tools"><Sound s={s} e={e}/><IconButton name="Controls" action={()=>e.pause(true)}><Keyboard/></IconButton><ScreenSize/></div>
+   <div className="flex gap-2.5 tools"><Sound s={s} e={e}/>{!isMobileTouch&&<><IconButton name="Controls" action={()=>e.pause(true)}><Keyboard/></IconButton><ScreenSize/></>}</div>
   </header>
-  <nav className="garageTools"><button onClick={()=>e.press("F2")}>F2 · Maps</button><button onClick={()=>e.press("F3")}>F3 · Fleet</button>{['Multiplayer','Workshop','Settings'].map(k=><button key={k} onClick={()=>{open('');show(k)}}>{k==='Multiplayer'&&s.room?'Room '+s.room:k}</button>)}</nav>
+  <nav className="garageTools"><button onClick={()=>e.press("F2")}>{isMobileTouch?'Maps':'F2 · Maps'}</button><button onClick={()=>e.press("F3")}>{isMobileTouch?'Vehicles':'F3 · Fleet'}</button>{['Multiplayer','Workshop','Settings'].map(k=><button key={k} onClick={()=>{open('');show(k)}}>{k==='Multiplayer'&&s.room?'Room '+s.room:k}</button>)}</nav>
   <section className="identity">
    {pause?<><div className="eyebrow"><em/>Game paused</div><h1>GARAGE</h1></>:<>
     <h1 aria-label="Rampur Open Roads">RAMPUR<br/><span>OPEN ROADS</span></h1>

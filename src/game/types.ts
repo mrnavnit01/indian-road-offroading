@@ -1,4 +1,5 @@
 import {mapId} from './Maps'
+import {isMobileTouch} from './Platform'
 export const clamp=(x:number,low:number,high:number)=>Number.isFinite(x)?Math.max(low,Math.min(x,high)):low
 export const mix=(a:number,b:number,t:number)=>a+(b-a)*t
 export const smooth=(a:number,b:number,x:number)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
@@ -16,7 +17,7 @@ export function spawnClear(x:number,z:number,r=0){
 import {vehicles,vehicleIds,vehicleCategory,diesel} from './VehicleRegistry'
 export {vehicles,vehicleIds,vehicleCategory,diesel}
 export const weather=['Golden Hour','Monsoon Rain','Bright Noon','Night','Dawn']
-export const quality=['Laptop Smooth','Balanced','High','Ultra Realistic']
+export const quality=isMobileTouch?['Mobile Smooth','Balanced','High']:['Laptop Smooth','Balanced','High','Ultra Realistic']
 export const cameras=['Dynamic chase','Far cinematic','Bonnet','Cockpit','Free orbit','Low bumper']
 export const routes:{name:string,points:Point[]}[]=[
  {name:'Free Roam',points:[]},

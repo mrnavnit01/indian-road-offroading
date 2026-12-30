@@ -118,9 +118,11 @@ export class Vehicle{
    shader.uniforms.grime=this.dirt;shader.uniforms.damage=this.scuff;shader.uniforms.dentCenter=this.dent;shader.uniforms.dentAmount=this.dentForce
    shader.vertexShader='varying vec3 localPos;uniform vec3 dentCenter;uniform float dentAmount;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n localPos=position; transformed-=normal*dentAmount*exp(-dot(position-dentCenter,position-dentCenter)*2.8);')
    shader.fragmentShader='varying vec3 localPos;uniform float grime,damage;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    float speck=fract(sin(dot(floor(localPos*54.),vec3(3.6,95.8,24.3)))*3461.);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.065,.022),grime*(1.-smoothstep(.54,1.36,localPos.y))*(.38+speck*.59));
-    diffuseColor.rgb+=vec3(.17)*damage*step(.94,speck);`)
+    // Smooth organic vertical mud gradient on lower body & wheel wells (zero polka-dots!)
+    float splash=sin(localPos.z*4.8+localPos.x*3.1)*.08+sin(localPos.z*11.3-localPos.x*7.2)*.04;
+    float mudMask=grime*(1.-smoothstep(.28,.96,localPos.y+splash))*.82;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.15,.085),clamp(mudMask,0.,1.));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.40,.38),damage*(1.-smoothstep(.45,1.25,localPos.y))*.18);`)
   }
   b.add(this.extra)
   const map=canvas(640,88,()=>{});this.plates.push(map)
@@ -142,7 +144,16 @@ export class Vehicle{
    const hood=group(b,0,this.bonnet.y-.13,this.bonnet.z+.28);box(hood,this.paint,0,0,0,Math.min(w*.82,1.8),.042,.50,.02);bake(hood);this.breakables.push(hood)
   }
   const glass=group(b,0,this.cockpit.y-.03,this.cockpit.z-.69)
-  const crack=canvas(256,128,(c,w,h)=>{c.strokeStyle='rgba(220,240,240,.8)';c.lineWidth=1.2;for(let i=0;i<13;i++){const a=i*2.399;c.beginPath();c.moveTo(w*.6,h*.45);c.lineTo(w*.6+Math.cos(a)*30,h*.45+Math.sin(a)*25);c.lineTo(w*.6+Math.cos(a+.35)*98,h*.45+Math.sin(a+.35)*68);c.stroke()}})
+  const crack=canvas(256,128,(c,w,h)=>{
+   // Subtle edge-biased spiderweb crack (low opacity, glass refraction feel)
+   c.strokeStyle='rgba(215,236,245,.34)';c.lineWidth=1.1
+   const ox=w*.18,oy=h*.28
+   for(let i=0;i<9;i++){
+    const a=i*.68;c.beginPath();c.moveTo(ox,oy)
+    c.lineTo(ox+Math.cos(a)*22,oy+Math.sin(a)*16)
+    c.lineTo(ox+Math.cos(a+.22)*52,oy+Math.sin(a+.22)*36);c.stroke()
+   }
+  })
   mesh(glass,new T.PlaneGeometry(Math.max(.5,w*.75),.43),new T.MeshBasicMaterial({map:crack,transparent:true,depthWrite:false,side:T.DoubleSide}),0,0,0).castShadow=false
   glass.visible=false;this.damageParts.push(glass)
  }

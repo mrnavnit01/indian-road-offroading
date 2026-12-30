@@ -1,4 +1,5 @@
 import {phrases} from '../game/Profile'
+import {isMobileTouch} from '../game/Platform'
 import {useState} from 'react'
 import {ArrowDown,ArrowUp,Camera,ChevronLeft,ChevronRight,Fuel,HeartPulse,Keyboard,Lightbulb,Pause,RotateCcw,Trophy} from 'lucide-react'
 import {vehicles,routes,clock,type Snapshot} from '../game/types'
@@ -47,7 +48,7 @@ export function HUD({s,e}:Props){
    <div className="meters glass">{[s.fuel,s.hull].map((n,i)=><div key={i} className="flex items-center gap-2">{i?<HeartPulse/>:<Fuel/>}<i><b style={{width:n+'%'}}/></i><strong>{Math.round(n)}%</strong></div>)}</div>
   </section>
   <section className="topRight flex gap-2">
-   <Sound s={s} e={e}/><IconButton name="Controls" action={()=>e.pause(true)}><Keyboard/></IconButton>
+   <Sound s={s} e={e}/>{!isMobileTouch&&<IconButton name="Controls" action={()=>e.pause(true)}><Keyboard/></IconButton>}
    {!s.foot&&<><IconButton name="Camera" action={tap('KeyC')}><Camera/></IconButton>
    <IconButton name="Recover" action={tap('KeyR')}><RotateCcw/></IconButton></>}
   </section>
@@ -60,7 +61,7 @@ export function HUD({s,e}:Props){
    <div className="switches"><button onClick={tap('KeyF')} className={s.awd?'on':''}>{s.awd?'4WD':'2WD'}</button><button onClick={tap('KeyL')} className={s.lock?'on':''}>DIFF LOCK</button><button title={'Lights: '+['Off','Low','High','Roof'][s.lightMode]} className={s.lights?'on':''} onClick={tap('KeyH')}><Lightbulb size={16}/></button></div>
   </section>
   <Dials s={s}/></>}
-  <div className="shortcuts glass"><button onClick={tap('KeyE')}>E · {s.foot?'Drive':'Exit'}</button>{!s.foot&&<><button onClick={tap('KeyC')}>C · Cam</button><button onClick={tap('KeyG')}>G · Horn</button></>}<button onClick={()=>e.pause(true)}>F1 · Keys</button><button onClick={tap("F2")}>F2 · Maps</button><button onClick={tap("F3")}>F3 · Fleet</button></div>
+  {!isMobileTouch&&<div className="shortcuts glass"><button onClick={tap('KeyE')}>E · {s.foot?'Drive':'Exit'}</button>{!s.foot&&<><button onClick={tap('KeyC')}>C · Cam</button><button onClick={tap('KeyG')}>G · Horn</button></>}<button onClick={()=>e.pause(true)}>F1 · Keys</button><button onClick={tap("F2")}>F2 · Maps</button><button onClick={tap("F3")}>F3 · Fleet</button></div>}
   <div className="touch">
    <div className="steering"><button aria-label="Steer left" {...hold('KeyA')}><ChevronLeft/></button><button aria-label="Steer right" {...hold('KeyD')}><ChevronRight/></button></div>
    <div className="pedals"><button aria-label={s.foot?"Back":"Brake"} {...hold('KeyS')}><ArrowDown/>{!s.foot&&'Brake'}</button><button aria-label={s.foot?"Forward":"Gas"} {...hold('KeyW')}><ArrowUp/>{!s.foot&&'Gas'}</button></div>

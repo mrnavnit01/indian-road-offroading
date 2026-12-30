@@ -3,6 +3,8 @@ import {DamageSystem} from './DamageSystem'
 import {TrafficPedAI} from './TrafficPedAI'
 import {pullCamera,CinematicDirector} from './CameraRig'
 import {ActionAI} from './ActionAI'
+import {renderVehicleThumbnail,seedThumbnail} from './ThumbnailGenerator'
+import {isMobileTouch} from './Platform'
 import * as T from 'three'
 import {model} from './Assets'
 import {AssetManager} from './AssetManager'
@@ -70,8 +72,8 @@ export class Engine{
   this.play=new Play(this);void this.play.person.loadHuman(()=>this.removed)
   this.city=new CityJobs(this);this.damage=new DamageSystem(this.scene);this.traffic=new TrafficPedAI(this);this.action=new ActionAI(this)
   this.applyProfile()
-  // Default 720p-class render budget; preserve explicit preset choices after migration.
-  this.state.quality=this.profileData.graphics
+  // Default quality: Mobile Smooth (0) on phone, Laptop Smooth (0) on desktop
+  this.state.quality=isMobileTouch?Math.min(2,this.profileData.graphics):this.profileData.graphics
   this.state.weather=maps[mapId].weather;this.world.configure(this.state.weather,this.state.quality)
   this.renderer.shadowMap.autoUpdate=false
   this.renderCards()
@@ -106,8 +108,18 @@ export class Engine{
    stage.add(car.root)
    const scale=[1,1.08,1.21,1.586][car.id],y=[1.07,1.04,1.43,1.57][car.id]
    cam.position.set(4.831*scale,2.772*scale,-3.503*scale);cam.lookAt(0,y,0)
-   r.render(stage,cam);this.state.thumbnails.push(r.domElement.toDataURL('image/png'))
+   r.render(stage,cam)
+   const url=r.domElement.toDataURL('image/png')
+   this.state.thumbnails.push(url);seedThumbnail(car.id,url)
    stage.remove(car.root)
+  }
+ }
+ ensureThumbnail(id:number){
+  if(this.removed||this.state.thumbnails[id]||!Number.isInteger(id)||!vehicles[id])return
+  const url=renderVehicleThumbnail(this.renderer,this.scene.environment,id)
+  if(url){
+   this.state.thumbnails[id]=url
+   this.emit({...this.state,thumbnails:[...this.state.thumbnails]})
   }
  }
  resize=()=>{

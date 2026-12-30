@@ -10,6 +10,8 @@ const tau=Math.PI*2
 export class Cabin{
  root=new T.Group()
  wipers:T.Group[]=[]
+ wheel:T.Group
+ cabinLight:T.PointLight
  shifter:T.Group
  handbrake:T.Group
  instrument:T.CanvasTexture
@@ -23,9 +25,40 @@ export class Cabin{
    let seed=281;for(let i=0;i<6000;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;const x=(seed>>>0)%w;seed=(Math.imul(seed,1664525)+1013904223)|0;const y=(seed>>>0)%h;c.fillStyle=i%2?'#6c6f6b':'#989a96';c.fillRect(x,y,1,2)}
   });grain.wrapS=grain.wrapT=T.RepeatWrapping
   const bump=grain.clone();bump.colorSpace=T.NoColorSpace;dash.bumpMap=bump;dash.bumpScale=.025;dash.map=grain
-  const y=mount.y-.42,z=mount.z-.64,dw=isBike(id)?.48:isAuto(id)?.95:isTractor(id)?.79:car.s.mass>5000?1.9:1.55
-  box(b,dash,0,y,z,dw,.23,.48,.085)
-  box(b,trim,mount.x,y+.12,z+.09,.60,.22,.14,.055)
+  const y=mount.y-.42,z=mount.z-.64,dw=isBike(id)?.58:isAuto(id)?.98:isTractor(id)?.82:car.s.mass>5000?1.98:1.68
+  // Full-width recessed dark-charcoal dashboard extending cleanly door-to-door
+  box(b,dash,0,y,z,dw,.26,.52,.075)
+  box(b,trim,mount.x,y+.12,z+.11,.62,.22,.16,.055)
+  // Soft cabin bounce fill light so steering wheel, hands & dash never go pitch black
+  this.cabinLight=new T.PointLight(0xffeed8,2.4,2.8,1.5)
+  this.cabinLight.position.set(mount.x,mount.y+.18,mount.z-.18)
+  b.add(this.cabinLight)
+  // Contoured 3D steering wheel + 3 spokes + horn pad + steering column + animated 9-and-3 hands
+  const wheelPivot=group(b,mount.x,y+.11,z+.30)
+  wheelPivot.rotation.x=-.42
+  this.wheel=group(wheelPivot)
+  const skin=paint(0x9b5b38,0,.88),sleeve=paint(0x284359,0,.9)
+  if(isBike(id)){
+   rod(this.wheel,steel,[-.34,0,0],[.34,0,0],.018,8)
+   for(const s of [-1,1]){
+    box(this.wheel,trim,s*.28,0,0,.13,.042,.042,.015)
+    rod(this.wheel,skin,[s*.26,0,.02],[s*.32,-.14,.28],.042,8)
+    rod(this.wheel,sleeve,[s*.32,-.14,.28],[s*.38,-.24,.48],.052,8)
+   }
+  }else{
+   mesh(this.wheel,new T.TorusGeometry(.185,.022,10,28),trim,0,0,0)
+   cyl(this.wheel,trim,0,0,0,.068,.045,14).rotation.x=Math.PI/2
+   for(const ang of [Math.PI/2,Math.PI*1.18,Math.PI*1.82]){
+    rod(this.wheel,steel,[0,0,0],[Math.cos(ang)*.175,Math.sin(ang)*.175,0],.016,6)
+   }
+   rod(wheelPivot,trim,[0,0,-.02],[0,-.04,-.24],.034,8)
+   // Articulated hands & forearms gripping wheel at 9-and-3
+   for(const s of [-1,1]){
+    const h=mesh(this.wheel,new T.SphereGeometry(.038,8,7),skin,s*.185,.01,.01);h.scale.set(.95,1.2,.85)
+    rod(this.wheel,skin,[s*.195,0,.03],[s*.26,-.12,.24],.036,7)
+    rod(this.wheel,sleeve,[s*.26,-.12,.24],[s*.32,-.22,.42],.046,7)
+   }
+  }
   this.instrument=canvas(512,224,()=>{})
   const panel=mesh(b,new T.PlaneGeometry(.54,.19),new T.MeshBasicMaterial({map:this.instrument,toneMapped:false}),mount.x,y+.14,z+.171)
   panel.rotation.x=-.12;panel.castShadow=false
@@ -68,6 +101,8 @@ export class Cabin{
   this.shifter.rotation.x=p.displayGear==='R'?.24:p.gear%2?-.24:.24
   this.shifter.rotation.z=(p.gear-3)*.075
   this.handbrake.rotation.x=p.brake?.25:0
+  this.wheel.rotation.z=-p.steer*2.15
+  this.cabinLight.intensity=lightMode>0?3.1:2.2
   const sweep=(rain||wiping)&&this.wipers.length>0
   for(const w of this.wipers)w.rotation.z=sweep?-.82+(1-Math.cos(time*5.4))*.94:-.96
   this.rain.visible=rain&&this.wipers.length>0

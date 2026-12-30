@@ -64,6 +64,9 @@ export class Walker{
    bake(lower);bake(joint);this.limbs.push(joint);this.knees.push(lower)
   }
   bake(b)
+  // Ground contact AO shadow so humans & cows never look floating
+  const ao=new T.Mesh(new T.CircleGeometry(cattle?.95:.38,14),new T.MeshBasicMaterial({color:0x100e0b,transparent:true,opacity:.32,depthWrite:false}))
+  ao.rotation.x=-Math.PI/2;ao.position.y=.025;b.add(ao)
  }
  async loadHuman(dead:()=>boolean){
   const url=asset('models/humans/player.glb')||asset('models/human.glb');if(!url||this.cattle)return
@@ -178,6 +181,9 @@ export class RoadRig{
   this.plate.position.z=len*.5+.09
   this.plate.visible=!bike
   bake(b)
+  // Soft ground contact shadow under every AI car, truck, auto & motorcycle
+  const ao=new T.Mesh(new T.PlaneGeometry(bike?.85:w*1.12,len*1.06),new T.MeshBasicMaterial({color:0x0f0d0a,transparent:true,opacity:.30,depthWrite:false}))
+  ao.rotation.x=-Math.PI/2;ao.position.y=.028;b.add(ao)
  }
  move(x:number,z:number,yaw:number,spin:number,turn:number){
   this.root.position.set(x,heightAt(x,z),z);this.root.rotation.y=yaw

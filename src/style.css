@@ -307,3 +307,12 @@ kbd{font:700 .861rem Barlow;color:#ffa064;letter-spacing:.065em;background:#f685
 .vBadge span{font:800 .72rem/1 Barlow,sans-serif;letter-spacing:.08em;color:#fff}
 .vBadge small{font:700 .62rem/1 Barlow,sans-serif;color:#ffe7b8;opacity:.92}
 .cardsRail .card b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96%;font-size:.76rem}
+
+/* --- FIX MINIMAP ZONE LABEL CLIPPING ON ALL PHONES --- */
+.hud .districtTag{position:absolute;left:var(--edge)!important;bottom:calc(var(--bottom) + clamp(136px,14.8vw,284px))!important;top:auto!important;right:auto!important;max-width:none!important;white-space:nowrap!important;z-index:5!important;padding:.24rem .62rem!important;font-size:.7rem!important;background:rgba(14,20,24,.88)!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:.45rem!important}
+@media(pointer:coarse),(max-width:900px){
+ .hud .districtTag{bottom:calc(6rem + 4% + 8.55rem)!important;left:var(--edge)!important;font-size:.66rem!important}
+}
+@media(max-height:575px) and (min-aspect-ratio:1/1){
+ .hud .districtTag{bottom:calc(25% + 22vh)!important;left:var(--edge)!important;font-size:.62rem!important}
+}

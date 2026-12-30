@@ -37,7 +37,7 @@ export class Effects{
   }))
   cloud.frustumCulled=false;scene.add(cloud)
   const rainGeo=new T.BufferGeometry();rainGeo.setAttribute('position',this.rain)
-  this.drops=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xd3eafb,transparent:true,opacity:.39,depthWrite:false}))
+  this.drops=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xd8ecfc,transparent:true,opacity:.24,depthWrite:false}))
   this.drops.frustumCulled=false;scene.add(this.drops)
   for(let i=0;i<1700;i++)this.rain.setXYZ(i*2,rand()*44-22,rand()*29-9,rand()*44-22)
   const mat=new T.MeshBasicMaterial({color:0x372419,opacity:.48,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})
@@ -75,7 +75,7 @@ export class Effects{
    for(let i=0;i<count;i+=2){
     const x=this.rain.getX(i),z=this.rain.getZ(i);let y=this.rain.getY(i)-dt*(mapId===2?2.6:18)
     if(y< -8)y+=29
-    this.rain.setY(i,y);this.rain.setXYZ(i+1,x+.051,y+(mapId===2?.045:.613),z-.064)
+    this.rain.setY(i,y);this.rain.setXYZ(i+1,x+(mapId===2?.04:.14),y+(mapId===2?.045:.48),z-.09)
    }this.rain.needsUpdate=true
   }else if(rand()<dt*12*density){
    this.burst(p.x+rand()*22-11,p.y+rand()*6,p.z+rand()*22-11,.4,.18,.14,0xffd393,2.4,.056,0)
