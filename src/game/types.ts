@@ -17,7 +17,7 @@ export function spawnClear(x:number,z:number,r=0){
 import {vehicles,vehicleIds,vehicleCategory,diesel} from './VehicleRegistry'
 export {vehicles,vehicleIds,vehicleCategory,diesel}
 export const weather=['Golden Hour','Monsoon Rain','Bright Noon','Night','Dawn']
-export const quality=isMobileTouch?['Mobile Smooth','Balanced','High']:['Laptop Smooth','Balanced','High','Ultra Realistic']
+export const quality=isMobileTouch?['Auto (Smart)','Mobile Smooth','Balanced','High']:['Laptop Smooth','Balanced','High','Ultra Realistic']
 export const cameras=['Dynamic chase','Far cinematic','Bonnet','Cockpit','Free orbit','Low bumper']
 export const routes:{name:string,points:Point[]}[]=[
  {name:'Free Roam',points:[]},

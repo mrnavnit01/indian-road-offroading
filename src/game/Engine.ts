@@ -5,6 +5,7 @@ import {pullCamera,CinematicDirector} from './CameraRig'
 import {ActionAI} from './ActionAI'
 import {renderVehicleThumbnail,seedThumbnail} from './ThumbnailGenerator'
 import {isMobileTouch} from './Platform'
+import {RuntimeGuardian} from './RuntimeGuardian'
 import * as T from 'three'
 import {model} from './Assets'
 import {AssetManager} from './AssetManager'
@@ -38,7 +39,7 @@ export class Engine{
  rooms=new Rooms(this)
  play:Play
  city:CityJobs;damage:DamageSystem;traffic:TrafficPedAI;lastSiren=0
- director=new CinematicDirector();action!:ActionAI
+ director=new CinematicDirector();action!:ActionAI;guardian=new RuntimeGuardian()
  mudSplatter=0;rainScreen=0
  target=new V();desired=new V();orientation=new T.Quaternion()
  photoYaw=0;photoPitch=0;panel=false
@@ -85,8 +86,11 @@ export class Engine{
   window.addEventListener('keydown',this.keydown)
   window.addEventListener('keyup',this.keyup)
   window.addEventListener('blur',this.blur);document.addEventListener('visibilitychange',this.visibility)
+  window.addEventListener('error',this.onWinError)
+  window.addEventListener('unhandledrejection',this.onRejection)
   window.addEventListener('pointerdown',this.unlock)
   canvas.addEventListener('webglcontextlost',this.lost)
+  canvas.addEventListener('webglcontextrestored',this.restored)
   canvas.addEventListener('pointerdown',this.begin)
   canvas.addEventListener('pointermove',this.move)
   canvas.addEventListener('pointerup',this.end)
@@ -131,7 +135,16 @@ export class Engine{
   this.camera.aspect=w/h;this.camera.updateProjectionMatrix()
  }
  unlock=()=>this.audio.unlock()
- lost=(e:Event)=>{e.preventDefault();cancelAnimationFrame(this.frame);this.input.clear();this.fail('The graphics context was lost. Close other apps and reload with Laptop Smooth graphics.')}
+ onWinError=(ev:ErrorEvent)=>{this.guardian.record(mapId,this.physics.car,this.state.fps,this.state.quality,this.physics.surface,'Error: '+(ev.message||'unknown'));this.profileData.save()}
+ onRejection=(ev:PromiseRejectionEvent)=>{this.guardian.record(mapId,this.physics.car,this.state.fps,this.state.quality,this.physics.surface,'Promise: '+String(ev.reason).slice(0,80))}
+ restored=()=>{this.dirty=true;this.shadowAt=-1;this.notice('Graphics restored');this.frame=requestAnimationFrame(this.loop)}
+ haptic(ms=14){try{if(this.profileData.haptics&&navigator.vibrate)navigator.vibrate(ms)}catch{}}
+ setAnalogSteer(v:number|null){this.physics.analogSteer=v}
+ copyBugReport(){
+  const txt=this.guardian.exportReport({map:mapId,car:this.physics.car,fps:this.state.fps,q:this.state.quality,res:this.resolution,steerMode:this.profileData.steerMode})
+  try{void navigator.clipboard.writeText(txt);this.notice('Bug report copied!')}catch{window.prompt('Copy Bug Report:',txt)}
+ }
+ lost=(e:Event)=>{e.preventDefault();cancelAnimationFrame(this.frame);this.input.clear();this.profileData.save();this.guardian.record(mapId,this.physics.car,this.state.fps,this.state.quality,this.physics.surface,'WebGL context lost');this.fail('The graphics context was lost. Close other apps and reload.')}
  visibility=()=>{
   if(document.hidden){
    this.blur();this.audio.mute(true)
@@ -423,7 +436,11 @@ export class Engine{
      this.lag+=dt
      let steps=0
      while(this.lag>=physicsDt&&steps<5){p.step(physicsDt,this.input);this.lag-=physicsDt;steps++}
-     if(steps)p.suspension(0);if(isRampur)this.mission(dt);this.damage.update(dt,this.active,p)
+     if(steps){
+      p.suspension(0)
+      const fixMsg=this.guardian.watchPhysics(realDt,p,mapId,s.fps,s.quality)
+      if(fixMsg){this.notice(fixMsg);this.haptic(25)}
+     }if(isRampur)this.mission(dt);this.damage.update(dt,this.active,p)
     }
    }
    if(this.time>=this.noticeEnd)s.toast=''
@@ -448,10 +465,9 @@ export class Engine{
      const {calls,triangles}=this.renderer.info.render
      console.table({mode:s.mode,fps:s.fps,calls,triangles,pixelRatio:this.pixelRatio.toFixed(2),shadowSize:this.world.atmosphere.sun.shadow.mapSize.x})
     }
-    if(s.mode==='drive'&&!s.photo&&s.quality===0&&now-this.lastScale>2500){
-     const minScale=this.isMobile?.65:.75
-     const next=clamp(this.resolution+(s.fps<28?-.05:s.fps>46?.025:0),minScale,1)
-     this.lastScale=now
+    if(s.mode==='drive'&&!s.photo&&this.state.quality===0){
+     const minScale=isMobileTouch?.65:.75
+     const next=this.guardian.tickGovernor(.9,s.fps,this.resolution,isMobileTouch?this.profileData.autoGraphics:true,minScale)
      if(next!==this.resolution){this.resolution=next;this.lastScale=now;this.resize()}
     }
    }
@@ -468,7 +484,8 @@ export class Engine{
   window.removeEventListener('resize',this.resize);window.removeEventListener('keydown',this.keydown);window.removeEventListener('keyup',this.keyup);window.removeEventListener('blur',this.blur);document.removeEventListener('visibilitychange',this.visibility);window.removeEventListener('pointerdown',this.unlock)
   const el=this.canvas
   el.removeEventListener('contextmenu',this.noMenu)
-  el.removeEventListener('webglcontextlost',this.lost);el.removeEventListener('pointerdown',this.begin);el.removeEventListener('pointermove',this.move);el.removeEventListener('pointerup',this.end);el.removeEventListener('pointercancel',this.end);el.removeEventListener('lostpointercapture',this.end);el.removeEventListener('wheel',this.wheel)
+  window.removeEventListener('error',this.onWinError);window.removeEventListener('unhandledrejection',this.onRejection)
+  el.removeEventListener('webglcontextlost',this.lost);el.removeEventListener('webglcontextrestored',this.restored);el.removeEventListener('pointerdown',this.begin);el.removeEventListener('pointermove',this.move);el.removeEventListener('pointerup',this.end);el.removeEventListener('pointercancel',this.end);el.removeEventListener('lostpointercapture',this.end);el.removeEventListener('wheel',this.wheel)
   this.cars.forEach(car=>this.scene.add(car.root))
   void this.wakeLock?.release().catch(()=>{});this.wakeLock=undefined
   this.world.terrain.disposeCache();this.world.atmosphere.dispose();this.audio.dispose();this.action.dispose();this.play.person.character?.dispose();dispose(this.scene);clearTextureCache()

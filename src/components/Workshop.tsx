@@ -35,7 +35,16 @@ export function Workshop({s,e,section,close}:Props&{section:string,close:()=>voi
  {horns.map((h,i)=><button key={h} aria-pressed={a.horn===i} onClick={()=>{a.horn=i;save();e.audio.horn(i)}}>{h}</button>)}</nav>
  </>:<>
  <nav><button onClick={()=>{a.life=!a.life;save()}}>Road Life · {a.life?'On':'Off'}</button><button onClick={()=>{a.cycle=!a.cycle;save()}}>Day / night cycle · {a.cycle?'On':'Off'}</button></nav>
- <nav><button onClick={()=>{a.police=!a.police;save()}}>City alert · {a.police?"On":"Off"}</button></nav><h3>Audio</h3>
+ <nav><button onClick={()=>{a.police=!a.police;save()}}>City alert · {a.police?"On":"Off"}</button></nav>
+ <h3>Mobile Steering & Controls</h3>
+ <nav>{([['wheel','Wheel (Handle)'],['buttons','Arrows'],['tilt','Tilt Gyro']] as const).map(([id,label])=><button key={id} aria-pressed={a.steerMode===id} onClick={()=>{a.steerMode=id;save()}}>{label}</button>)}</nav>
+ <nav><button onClick={()=>{a.haptics=!a.haptics;save()}}>Haptics · {a.haptics?'On':'Off'}</button><button onClick={()=>{a.swapLayout=!a.swapLayout;save()}}>Swap L/R · {a.swapLayout?'Yes':'No'}</button><button onClick={()=>{a.autoGraphics=!a.autoGraphics;save()}}>Auto FPS · {a.autoGraphics?'On':'Off'}</button></nav>
+ <label>Control Size · {Math.round((a.hudScale||1)*100)}%<input type="range" min={0.8} max={1.25} step={0.05} value={a.hudScale||1} onChange={ev=>{a.hudScale=Number(ev.target.value);save()}}/></label>
+ <label>HUD Opacity · {Math.round((a.hudOpacity||.92)*100)}%<input type="range" min={0.45} max={1} step={0.05} value={a.hudOpacity||.92} onChange={ev=>{a.hudOpacity=Number(ev.target.value);save()}}/></label>
+ <h3>Diagnostics & Auto-Recovery</h3>
+ <p>FPS: {s.fps} · Resolution: {Math.round(e.resolution*100)}% · Auto-fixes: {e.guardian.autoFixes}</p>
+ <nav><button onClick={()=>e.copyBugReport()}>Copy Bug Report</button><button onClick={()=>{a.steerMode='wheel';a.hudScale=1;a.hudOpacity=.92;a.steerSens=1;a.swapLayout=false;save()}}>Reset Controls</button></nav>
+ <h3>Audio</h3>
  {(['volume','engineVolume','worldVolume'] as const).map((key,i)=><label key={key}>{['Master','Engine','Environment'][i]} · {Math.round(a[key]*100)}%<input type="range" min={0} max={1} step={.05} value={a[key]} onChange={ev=>{a[key]=Number(ev.target.value);save()}}/></label>)}
  <h3>Cargo · trolley east of the Dhaba</h3>
  <nav>{cargo.map((item,i)=><button key={item} aria-pressed={i===a.load} disabled={e.play.jobs.attached} onClick={()=>{a.load=i;save()}}>{item} · ₹{payouts[i]}</button>)}</nav>

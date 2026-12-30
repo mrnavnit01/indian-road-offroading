@@ -9,12 +9,12 @@ export const phrases=['Namaste!','Follow me','Need a rescue!','Nice drive!','Mee
 export class Profile{
  favorites=""
  cash=1400;owned=0;paint='';plate='UP 62 XX 4821';slogan='HORN OK PLEASE';led=true;horn=0
- life=true;police=false;cycle=false;load=0;graphics=0;graphicsVersion=6;cityDeliveries=0;volume=.55;engineVolume=.8;worldVolume=.7
+ life=true;police=false;cycle=false;load=0;graphics=0;graphicsVersion=7;autoGraphics=true;steerMode='wheel';hudScale=1;hudOpacity=.92;steerSens=1;haptics=true;swapLayout=false;cityDeliveries=0;volume=.55;engineVolume=.8;worldVolume=.7
  constructor(){
   try{
    const data=JSON.parse(localStorage.getItem('rampur.save.2')||'{}')
    for(const k of Object.keys(this) as (keyof Profile)[])if(typeof data[k]===typeof this[k])Object.assign(this,{[k]:data[k]})
-   if(data.graphicsVersion!==6){this.graphics=0;this.life=true;this.graphicsVersion=6}
+   if(data.graphicsVersion!==7){this.graphics=0;this.life=true;this.autoGraphics=true;this.graphicsVersion=7}
   }catch{}
   if(!Number.isInteger(this.load)||this.load<0||this.load>3)this.load=0
   if(!Number.isInteger(this.horn)||this.horn<0||this.horn>2)this.horn=0

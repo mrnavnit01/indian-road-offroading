@@ -22,7 +22,7 @@ export class VehiclePhysics{
  car=0;x=spawn[0];z=spawn[1];y=0;yaw=0;roll=0;pitch=0;v=0;side=0;vy=0;omega=0;rollRate=0;pitchRate=0
  gear=1;manual=false;awd=true;lock=false;lowRange=false;rpm=850;steer=0;fuel=100;hull=100
  damageSerial=0;hitX=0;hitZ=0;hitForce=0;armor=false;alignment=0;throttle=0;brake=false;reverse=0;impact=0;shift=0;accel=0;lateral=0
- lift=.22;boom=.59;swing=0;surface:Surface='gravel'
+ lift=.22;boom=.59;swing=0;surface:Surface='gravel';analogSteer:number|null=null
  wheels:Wheel[]=[];wheelCar=-1
  private grid=new Map<number,Obstacle[]>()
  private objects:Obstacle[]=[]
@@ -173,7 +173,8 @@ export class VehiclePhysics{
   if(!Number.isFinite(this.x+this.y+this.z+this.yaw+this.v+this.vy+this.side+this.omega+this.pitch+this.roll+this.rollRate+this.pitchRate+this.rpm+this.throttle+this.steer+this.accel+this.lateral+this.intake)){this.reset(this.safe);this.fuel=clamp(this.fuel,0,100);this.hull=clamp(this.hull,0,100)}
   const s=this.spec,m=s.mass
   const gas=down(input,'KeyW')||down(input,'ArrowUp'),back=down(input,'KeyS')||down(input,'ArrowDown')
-  const hand=down(input,'Space'),axis=(down(input,'KeyD')||down(input,'ArrowRight'))-(down(input,'KeyA')||down(input,'ArrowLeft'))
+  const hand=down(input,'Space'),keyAxis=(down(input,'KeyD')||down(input,'ArrowRight'))-(down(input,'KeyA')||down(input,'ArrowLeft'))
+  const axis=this.analogSteer!==null?clamp(this.analogSteer,-1,1):keyAxis
   if([3,30,32].includes(this.car)){
    this.lift=clamp(this.lift+dt*.58*(down(input,'KeyI')-down(input,'KeyK')),0,1)
    this.boom=clamp(this.boom+dt*.61*(down(input,'KeyU')-down(input,'KeyJ')),0,1)

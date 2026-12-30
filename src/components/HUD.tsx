@@ -5,6 +5,7 @@ import {ArrowDown,ArrowUp,Camera,ChevronLeft,ChevronRight,Fuel,HeartPulse,Keyboa
 import {vehicles,routes,clock,type Snapshot} from '../game/types'
 import {IconButton,Sound,type Props} from './StartScreen'
 import {MiniMap} from './MiniMap'
+import {MobileControls} from './MobileControls'
 function Dials({s}:{s:Snapshot}){
  const fraction=s.rpm/vehicles[s.car].red
  return <div className="dial">
@@ -62,7 +63,7 @@ export function HUD({s,e}:Props){
   </section>
   <Dials s={s}/></>}
   {!isMobileTouch&&<div className="shortcuts glass"><button onClick={tap('KeyE')}>E · {s.foot?'Drive':'Exit'}</button>{!s.foot&&<><button onClick={tap('KeyC')}>C · Cam</button><button onClick={tap('KeyG')}>G · Horn</button></>}<button onClick={()=>e.pause(true)}>F1 · Keys</button><button onClick={tap("F2")}>F2 · Maps</button><button onClick={tap("F3")}>F3 · Fleet</button></div>}
-  <div className="touch">
+  {isMobileTouch?<MobileControls s={s} e={e}/>:<div className="touch">
    <div className="steering"><button aria-label="Steer left" {...hold('KeyA')}><ChevronLeft/></button><button aria-label="Steer right" {...hold('KeyD')}><ChevronRight/></button></div>
    <div className="pedals"><button aria-label={s.foot?"Back":"Brake"} {...hold('KeyS')}><ArrowDown/>{!s.foot&&'Brake'}</button><button aria-label={s.foot?"Forward":"Gas"} {...hold('KeyW')}><ArrowUp/>{!s.foot&&'Gas'}</button></div>
    <div className="touchAux"><button {...hold(s.foot?'ShiftLeft':'Space')}>{s.foot?'Run':'Park'}</button>{!s.foot&&<button onClick={tap('KeyG')}>Horn</button>}<button onClick={tap('KeyE')}>{s.foot?'Drive':'Exit'}</button><button onClick={()=>setMore(!more)}>{more?'Close':'More'}</button></div>
@@ -72,6 +73,6 @@ export function HUD({s,e}:Props){
    <button onClick={tap("F2")}>Maps</button><button onClick={tap("F3")}>Fleet</button><button onClick={tap('KeyM')}>Radio</button><button onClick={tap('KeyP')}>Photo</button>
    {s.room&&phrases.map((ph,i)=><button key={ph} onClick={tap('Digit'+(5+i))}>{ph}</button>)}
    </div>}
-  </div>
+  </div>}
  </main>
 }
