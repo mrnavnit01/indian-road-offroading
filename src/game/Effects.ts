@@ -81,8 +81,8 @@ export class Effects{
    this.burst(p.x+rand()*22-11,p.y+rand()*6,p.z+rand()*22-11,.4,.18,.14,0xffd393,2.4,.056,0)
   }
   if(rand()<dt*density*(5+p.throttle*22)){
-   const a=car.body.localToWorld(this.tmp.copy(car.exhaust)),heavyDiesel=dieselClass(p.car)&&p.throttle>.3
-   this.burst(a.x,a.y,a.z,(rand()-.5)*.45,heavyDiesel?2.1:.55,(rand()-.5)*.45,heavyDiesel?0x1f1d1b:0xb4b2a9,heavyDiesel?1.15:.6,heavyDiesel?.62:.28,heavyDiesel?-.4:0)
+   const a=car.body.localToWorld(this.tmp.copy(car.exhaust)),heavyDiesel=(dieselClass(p.car)||p.surface==='swamp')&&p.throttle>.28
+   this.burst(a.x,a.y,a.z,(rand()-.5)*.45,heavyDiesel?2.25:.55,(rand()-.5)*.45,heavyDiesel?0x1a1715:0xb4b2a9,heavyDiesel?1.25:.6,heavyDiesel?.68:.28,heavyDiesel?-.45:0)
   }
   if(p.surface==='water'&&speed>1&&rand()<dt*speed*density*3){
    const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),side=rand()<.5?-1:1
@@ -104,9 +104,9 @@ export class Effects{
   this.dist+=dt*speed
   for(const w of p.wheels){
    if(!w.ground)continue
-   const water=w.surface==='water',mud=w.surface==='mud'
-   if(w.surface!=='asphalt'&&w.surface!=='wood'&&rand()<dt*density*(speed+Math.abs(w.slip)*6)*(water?14:mud?6:2.8)){
-    for(let i=0;i<(water?5:mud?3:1);i++)this.burst(w.x,w.y-.168,w.z,(rand()-.46)*3+Math.sin(p.yaw)*(p.v*.32+Math.sign(p.v||1)*Math.abs(w.slip)*2.2),rand()*(water?5.5:mud?3.92:1.17),(rand()-.46)*3+Math.cos(p.yaw)*(p.v*.32+Math.sign(p.v||1)*Math.abs(w.slip)*2.2),water?0xe3f6ff:mud?0x6d361d:w.surface==="snow"?0xe6f0f2:w.surface==="sand"?0xc49a62:0xcc9460,water?.785:mud?.675:1.45,water?.58:mud?.195:.845,water||mud?9:0)
+   const water=w.surface==='water',swamp=w.surface==='swamp',mud=w.surface==='mud'||swamp
+   if(w.surface!=='asphalt'&&w.surface!=='wood'&&rand()<dt*density*(speed+Math.abs(w.slip)*6)*(water?14:swamp?11:mud?6:2.8)){
+    for(let i=0;i<(water?5:swamp?4:mud?3:1);i++)this.burst(w.x,w.y-.168,w.z,(rand()-.46)*3+Math.sin(p.yaw)*(p.v*.32+Math.sign(p.v||1)*Math.abs(w.slip)*2.2),rand()*(water?5.5:swamp?4.6:mud?3.92:1.17),(rand()-.46)*3+Math.cos(p.yaw)*(p.v*.32+Math.sign(p.v||1)*Math.abs(w.slip)*2.2),water?0xe3f6ff:swamp?0x3a2414:mud?0x6d361d:w.surface==="snow"?0xe6f0f2:w.surface==="sand"?0xc49a62:0xcc9460,water?.785:swamp?.88:mud?.675:1.45,water?.58:swamp?.32:mud?.195:.845,water||mud?9:0)
    }
    if(!water&&this.dist>.257&&(w.surface!=='asphalt'||p.brake||Math.abs(p.side)>1.9)){
     const tr=this.trails[this.mark++%this.trails.length];tr.t=mud?0:this.time+17

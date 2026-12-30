@@ -3,14 +3,14 @@ import {asset} from './Assets'
 import {diesel as dieselClass} from './types'
 import type {VehiclePhysics} from './VehiclePhysics'
 const dieselCut=(car:number)=>dieselClass(car)?660:980
-const harmonics=[1,2.02,.489,5.26],filters={water:2240,mud:280,gravel:1017,asphalt:520,rock:804,wood:460,snow:390,sand:680}
+const harmonics=[1,2.02,.489,5.26],filters={water:2240,mud:280,swamp:175,gravel:1017,asphalt:520,rock:804,wood:460,snow:390,sand:680}
 export class AudioEngine{
  disposed=false;media?:MediaElementAudioSourceNode
  ctx?:AudioContext;master?:GainNode;motor?:GainNode;road?:GainNode;filter?:BiquadFilterNode
  tones:OscillatorNode[]=[]
  turbo?:GainNode
  samples=new Map<string,AudioBuffer>();muted=false
- masterLevel=.55;engineLevel=.8;worldLevel=.7;lastDSP=-1;motorFilter?:BiquadFilterNode;ambience:GainNode[]=[];ambienceFilters:BiquadFilterNode[]=[];lastRunning=false;lastShift=0;lastHit=0;lastWater=false
+ masterLevel=.55;engineLevel=.8;worldLevel=.7;lastDSP=-1;motorFilter?:BiquadFilterNode;ambience:GainNode[]=[];ambienceFilters:BiquadFilterNode[]=[];lastRunning=false;lastShift=0;lastHit=0;lastWater=false;lastReverseBeep=0;lastAirBrake=0;lastTick=0;lastSwampPop=0;lastSputter=0;wasBraking=false
  unlock(){
   if(this.disposed)return
   if(this.ctx){if(this.ctx.state==='suspended')void this.ctx.resume();return}
@@ -76,31 +76,65 @@ export class AudioEngine{
  door(){if(this.sample('door'))return;this.tone(119,45,.17,.22,'triangle');this.tone(280,82,.09,.11,'square')}
  moo(){this.tone(115,76,.68,.09,'triangle')}
  thunder(delay=0){window.setTimeout(()=>{if(this.ctx?.state!=='running'||this.sample('thunder'))return;this.tone(92,26,2.6,.62,'triangle');this.tone(64,39,1.97,.38,'sawtooth')},delay)}
- horn(kind=0){
+ tickTock(on:boolean){
+  if(!on)return
+  const t=this.ctx?.currentTime??0
+  if(t-this.lastTick<.44)return
+  this.lastTick=t
+  const high=Math.floor(t*2)%2===0
+  this.tone(high?940:720,high?580:430,.028,.055,'square')
+ }
+ wiperSwish(){this.tone(240,560,.16,.032,'sine')}
+ serviceSFX(){
+  // Fuel glug + water wash spray + wrench clink + ₹ chime
+  this.tone(210,130,.14,.11,'triangle')
+  window.setTimeout(()=>this.tone(1800,1200,.22,.05,'sawtooth'),180)
+  window.setTimeout(()=>this.tone(1420,980,.07,.08,'square'),420)
+  window.setTimeout(()=>this.tone(660,1040,.22,.14,'sine'),560)
+ }
+ horn(kind=0,carId=0){
   if(kind===0&&this.sample("horn"))return
-  if(kind===1){this.tone(170,145,1,.42,'sawtooth');this.tone(217,197,1,.39,'square');return}
-  if(kind===2){this.tone(412,531,.37,.26,'square');window.setTimeout(()=>{if(this.ctx?.state==='running')this.tone(647,601,.361,.23,'triangle')},153);return}
-  this.tone(384,376,.702,.269,'sawtooth');this.tone(485,473,.674,.23,'square')}
+  // Musical Desi Horn
+  if(kind===2){this.tone(412,531,.32,.24,'square');window.setTimeout(()=>{if(this.ctx?.state==='running')this.tone(647,601,.30,.21,'triangle')},140);window.setTimeout(()=>{if(this.ctx?.state==='running')this.tone(520,760,.28,.22,'square')},310);return}
+  // Heavy Highway Air-Pressure Horn (Truck/Bus/Lorry)
+  if(kind===1||carId===12||carId===13||carId===30||carId===32||carId===33||carId===34){this.tone(168,144,.88,.38,'sawtooth');this.tone(214,195,.88,.35,'square');return}
+  // Auto / Bike / Scooter compact peep-peep
+  if(isAuto(carId)||isBike(carId)){this.tone(620,605,.16,.18,'square');window.setTimeout(()=>{if(this.ctx?.state==='running')this.tone(620,605,.16,.18,'square')},210);return}
+  // Classic Indian dual-tone car/SUV/Jeep diaphragm horn (paam-paam)
+  this.tone(384,376,.58,.24,'sawtooth');this.tone(485,473,.56,.21,'square')
+ }
  update(p:VehiclePhysics,running:boolean,cabin=false,raining=false,riverDistance=200,night=false,winch=false,hydraulics=false,playing=running){
   if(!this.ctx)return
   const t=this.ctx.currentTime;if(t-this.lastDSP<.045&&running===this.lastRunning)return;this.lastDSP=t
-  this.motorFilter!.frequency.setTargetAtTime(cabin?320:dieselCut(p.car),t,.18)
+  this.motorFilter!.frequency.setTargetAtTime(cabin?320:p.surface==='swamp'?390:dieselCut(p.car),t,.18)
   const world=this.worldLevel*(cabin?.48:1)*(playing?1:0)
-  this.ambience[0].gain.setTargetAtTime(world*(raining?.10:.009+Math.abs(p.v)*.001),t,.22)
+  this.ambience[0].gain.setTargetAtTime(world*(raining?(cabin?.065:.11):.009+Math.abs(p.v)*.001),t,.22)
   this.ambience[1].gain.setTargetAtTime(world*Math.max(0,1-riverDistance/28)*.12,t,.2)
-  this.ambience[2].gain.setTargetAtTime(world*(winch?.09:hydraulics?.065:0),t,.12)
+  this.ambience[2].gain.setTargetAtTime(world*(winch?.09:hydraulics?.075:0),t,.12)
   this.ambience[3].gain.setTargetAtTime(world*(night?.011:.004)*(1+.6*Math.sin(t*4)),t,.18)
   if(running!==this.lastRunning)this.tone(running?68:129,running?178:35,.25,.12,'triangle')
   this.lastRunning=running
-  const diesel=dieselClass(p.car),f=p.rpm/60*(isEV(p.car)?3.5:isAuto(p.car)?2.9:isBike(p.car)?1.15:diesel?1.43:2.26)
+  const diesel=dieselClass(p.car),inSwamp=p.surface==='swamp',inMud=p.surface==='mud'||inSwamp
+  const lugFactor=inSwamp?.78:inMud?.91:1
+  const f=p.rpm/60*lugFactor*(isEV(p.car)?3.5:isAuto(p.car)?2.9:isBike(p.car)?1.15:diesel?1.43:2.26)
   for(let i=0;i<this.tones.length;i++)this.tones[i].frequency.setTargetAtTime(f*harmonics[i]+(i===3?612:0),t,.063)
-  this.motor!.gain.setTargetAtTime(running?this.engineLevel*(.116+p.throttle*.22)*(diesel?1+.28*Math.sin(t*34):1):0,t,.041)
-  this.turbo!.gain.setTargetAtTime(running?this.engineLevel*p.throttle*.009:0,t,.082)
+  this.motor!.gain.setTargetAtTime(running?this.engineLevel*(.116+p.throttle*(inSwamp?.29:.22))*(diesel?1+.28*Math.sin(t*34):1):0,t,.041)
+  this.turbo!.gain.setTargetAtTime(running?this.engineLevel*p.throttle*(diesel?.016:.009):0,t,.082)
   this.filter!.frequency.setTargetAtTime(filters[p.surface],t,.096)
-  this.road!.gain.setTargetAtTime(running?world*Math.min(.343,Math.abs(p.v)*.021)*(p.surface==='asphalt'?.23:p.surface==='mud'?.91+.54*Math.sin(t*19):1):0,t,.057)
+  this.road!.gain.setTargetAtTime(running?world*Math.min(.38,Math.abs(p.v)*.024)*(p.surface==='asphalt'?.23:inSwamp?1.15+.6*Math.sin(t*14):inMud?.91+.54*Math.sin(t*19):1):0,t,.057)
   if(running){
+   // Sticky deep swamp squelch / suction pops during wheelspin
+   if(inSwamp&&p.throttle>.25&&t-this.lastSwampPop>.19){this.lastSwampPop=t;this.tone(110+Math.random()*90,62,.11,.085*world,'triangle')}
+   // Heavy Truck/Bus/JCB reverse warning beep (beep-beep-beep)
+   if(p.displayGear==='R'&&[3,11,12,13,25,27,30,32,33,34].includes(p.car)&&t-this.lastReverseBeep>.62){this.lastReverseBeep=t;this.tone(1180,1180,.18,.075,'sine')}
+   // Heavy Truck/Bus air-brake release hiss (pssshhh)
+   const brakingNow=p.brake&&Math.abs(p.v)>2.2
+   if(this.wasBraking&&!brakingNow&&[12,13,30,32,33,34].includes(p.car)&&t-this.lastAirBrake>1.8){this.lastAirBrake=t;this.tone(2400,680,.28,.065*world,'sawtooth')}
+   this.wasBraking=brakingNow
+   // Damaged engine overheat sputter / steam cough
+   if(p.hull<35&&t-this.lastSputter>2.4){this.lastSputter=t;this.tone(95,48,.16,.06,'sawtooth')}
    if(p.shift>this.lastShift)this.tone(179,78,.153,.189)
-   if(p.impact>this.lastHit&&!this.sample('impact'))this.tone(151,32,.316,.843,'triangle')
+   if(p.impact>this.lastHit&&!this.sample('impact'))this.tone(p.surface==='wood'?110:151,p.surface==='rock'?42:32,.316,Math.min(.9,.45+p.hitForce*.04),'triangle')
    if(!this.lastWater&&p.surface==='water'){this.sample('splash');this.road!.gain.setValueAtTime(.88,t)}
   }
   this.lastWater=p.surface==='water';this.lastShift=p.shift;this.lastHit=p.impact

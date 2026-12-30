@@ -287,7 +287,7 @@ export class Engine{
    case 'KeyL':p.lock=!p.lock;break
    case 'KeyH':s.lightMode=(s.lightMode+1)%4;s.lights=s.lightMode>0;this.notice(['Lights off','Low beam','High beam','Roof LED'][s.lightMode]);break
    case 'KeyY':s.wipers=!s.wipers;this.notice(s.wipers?'Wipers on':'Wipers auto in rain');break
-   case 'KeyG':this.audio.horn(this.profileData.horn);this.play.horn=3;this.rooms.horn++;this.action.onHorn();break
+   case 'KeyG':this.audio.horn(this.profileData.horn,this.physics.car);this.play.horn=3;this.rooms.horn++;this.action.onHorn();break
    case 'KeyB':p.manual=!p.manual;this.notice(p.manual?'Manual transmission':'Automatic transmission');break
    case 'KeyX':case 'KeyQ':p.changeGear(code==='KeyX'?1:-1);break
    case 'KeyC':s.cam=(s.cam+1)%6;this.snap=true;this.notice(cameras[s.cam]);break
@@ -430,6 +430,7 @@ export class Engine{
    const car=this.active
    if(car.siren&&s.mode==="drive"&&this.time-this.lastSiren>.65){this.lastSiren=this.time;if(!this.audio.sample("siren",.18))this.audio.tone(640,1050,.52,.15,"triangle")}
    car.indicator=s.indicator;car.update(p,this.time,s.lights,s.weather===3,s.mode==='menu',s.quality)
+   if(s.mode==='drive'&&s.indicator>0)this.audio.tickTock(true)
    car.setupCabin(p,s.mode==='drive'&&!s.foot&&!s.photo&&s.cam===3,s.weather===1,s.wipers,this.time,s.lightMode)
    this.view(dt)
    this.rooms.update(dt)

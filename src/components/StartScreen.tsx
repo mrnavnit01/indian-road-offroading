@@ -26,7 +26,18 @@ function ScreenSize(){
  }}>{wide?<Minimize/>:document.fullscreenEnabled?<Maximize/>:<Fullscreen/>}</IconButton>
 }
 export function Logo(){
- return <svg className="logo" viewBox="0 0 92 54" fill="none" aria-hidden="true"><circle cx="59" cy="18" r="16" fill="#ff6a19"/><path d="M1 47 26 14 32 22 46 5 65 32 72 21 91 48 74 44 65 39 58 40 46 21 37 34 33 30 28 36 25 31 13 45Z" fill="#fff5e1" stroke="#221e19" strokeWidth="2.5" strokeLinejoin="round" paintOrder="stroke"/><path d="m46 26-9 13 11-2-9 15 24-19-17 2z" fill="#ff6a19"/></svg>
+ return <svg className="logo" viewBox="0 0 96 64" fill="none" aria-hidden="true">
+  <rect x="2" y="2" width="92" height="60" rx="14" fill="#13191f" stroke="#d98a3c" strokeWidth="2.5"/>
+  <circle cx="48" cy="24" r="16" fill="#ff6d1f" fillOpacity=".35"/>
+  <path d="M12 46 32 16l10 12 12-16 20 26 10 8H12z" fill="#3a444e"/>
+  <rect x="22" y="26" width="52" height="22" rx="4" fill="#ff6d1f"/>
+  <rect x="28" y="18" width="40" height="12" rx="3" fill="#181d22"/>
+  <rect x="33" y="20" width="30" height="7" rx="1" fill="#fff2d6"/>
+  <rect x="36" y="30" width="24" height="14" rx="2" fill="#181d22"/>
+  <circle cx="29" cy="37" r="4.5" fill="#ffb732"/><circle cx="29" cy="37" r="2.6" fill="#fff2d6"/>
+  <circle cx="67" cy="37" r="4.5" fill="#ffb732"/><circle cx="67" cy="37" r="2.6" fill="#fff2d6"/>
+  <rect x="18" y="47" width="60" height="6" rx="2" fill="#181d22"/>
+ </svg>
 }
 export function Stats({s}:{s:Snapshot}){
  const v=vehicles[s.car]

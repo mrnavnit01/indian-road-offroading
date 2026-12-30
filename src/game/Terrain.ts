@@ -90,7 +90,9 @@ export function surfaceAt(x:number,z:number,h=heightAt(x,z)):Surface{
  const w=Math.abs(z-river(x))
  if(w<10&&h<waterLevel)return 'water'
  if(w<10)return 'mud'
- if(Math.hypot(x-bog[0],z-bog[1])<39)return 'mud'
+ const bd=Math.hypot(x-bog[0],z-bog[1])
+ if(bd<27)return 'swamp'
+ if(bd<39)return 'mud'
  if(distRoad(x,z)<(z< -57?3.85:4.72)&& (z> -58||z< -240||sin(z*.15)>.18))return 'asphalt'
  if(townRoad(x,z)<3.85)return 'asphalt'
  if(inTown(x,z)||inPad(x,z))return 'gravel'
@@ -101,7 +103,7 @@ export function surfaceAt(x:number,z:number,h=heightAt(x,z)):Surface{
 export class Sample{normal=new T.Vector3();height=0;surfaceType:Surface='gravel';wetness=0;waterDepth=0;roadBlend=0}
 export function getTerrainSample(x:number,z:number,out=new Sample(),base=false){
  const height=heightAt(x,z,out.normal,base),surfaceType=surfaceAt(x,z,height)
- const wetness=surfaceType==='water'||Math.hypot(x-bog[0],z-bog[1])<39?1:surfaceType==='mud'?(monsoon?1:.72):monsoon?.65:0
+ const wetness=surfaceType==='water'||surfaceType==='swamp'||Math.hypot(x-bog[0],z-bog[1])<39?1:surfaceType==='mud'?(monsoon?1:.72):monsoon?.65:0
  out.height=height;out.surfaceType=surfaceType;out.wetness=wetness;out.waterDepth=waterDepthAt(x,z,height);out.roadBlend=surfaceType==='asphalt'?1-smooth(3.5,5,Math.min(distRoad(x,z),townRoad(x,z))):0;return out
 }
 export function makeTerrain(){
@@ -118,7 +120,7 @@ export function makeTerrain(){
    const {height,surfaceType:s,roadBlend}=getTerrainSample(x,z,scratch,true)
    pos.push(x,height,z);uv.push(x*.129,z*.129)
    const d=Math.min(distRoad(x,z),townRoad(x,z)),p=track(x,z),noise=.48+.24*sin(x*.52+z*.12)+.13*cos(z*.96)+.15*sin(x*1.81-z*.92)
-   const mud=s==='mud'||s==='water'?1:0,grass=(s==='gravel'||s==='rock')&&!inPad(x,z)&&!inTown(x,z)?smooth(5.5,8,d+noise)*smooth(3.5,6,p)*(s==='rock'?.32:1):0
+   const mud=s==='mud'||s==='swamp'||s==='water'?1:0,grass=(s==='gravel'||s==='rock')&&!inPad(x,z)&&!inTown(x,z)?smooth(5.5,8,d+noise)*smooth(3.5,6,p)*(s==='rock'?.32:1):0
    const ash=s==='asphalt'?Math.max(.6,roadBlend):s==='snow'&&Math.min(distRoad(x,z),townRoad(x,z))<4.8?.45:0
    weights.push(grass,mud,s==='rock'?0:Math.max(0,1-grass-ash-mud),ash)
    const shade=.8+noise*.22+.04*sin(x*4.1+z*1.29)

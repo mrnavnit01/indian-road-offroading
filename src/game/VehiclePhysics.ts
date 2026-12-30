@@ -2,8 +2,8 @@ import {Vector3} from 'three'
 import {Sample,getTerrainSample,heightAt,surfaceAt,waterDepthAt} from './Terrain'
 import {DRIVE_LIMIT} from './Regions'
 import {vehicles,diesel,clamp,mix,spawn,type Obstacle,type Surface,type Point} from './types'
-const friction={asphalt:1.04,gravel:.76,mud:.4,water:.5,rock:.9,wood:.72,snow:.31,sand:.48}
-const drag={asphalt:.15,gravel:.37,mud:1.15,water:1.6,rock:.51,wood:.24,snow:.47,sand:.98}
+const friction={asphalt:1.04,gravel:.76,mud:.4,swamp:.26,water:.5,rock:.9,wood:.72,snow:.31,sand:.48}
+const drag={asphalt:.15,gravel:.37,mud:1.15,swamp:2.05,water:1.6,rock:.51,wood:.24,snow:.47,sand:.98}
 const sin=Math.sin,cos=Math.cos,abs=Math.abs
 const slipForce=(x:number)=>Math.sin(1.39*Math.atan(x))
 const empty:Obstacle[]=[]
@@ -132,7 +132,7 @@ export class VehiclePhysics{
    w.normal.copy(g.normal);w.surface=g.surfaceType;w.x=x;w.z=z
    // Cast down from the chassis along world -Y. The radius projected onto a
    // sloping contact plane gives the vertical center-to-hit distance.
-   w.sink=mix(w.sink,w.surface==='mud'?g.wetness*(.053+.096*abs(w.slip))*(this.tyres?.64:1):0,Math.min(1,dt*10))
+   w.sink=mix(w.sink,w.surface==='swamp'?(.11+.11*abs(w.slip))*(this.tyres?.72:1):w.surface==='mud'?g.wetness*(.053+.096*abs(w.slip))*(this.tyres?.64:1):0,Math.min(1,dt*10))
    const radiusY=r/Math.max(.79,g.normal.y)-w.sink
    const rayLength=this.y+dy+r+s.travel-g.height
    const deflect=s.travel+radiusY-rayLength
@@ -182,7 +182,7 @@ export class VehiclePhysics{
   this.surface=surfaceAt(this.x,this.z)
   const speed=abs(this.v)
   this.bump*=Math.exp(-dt*13)
-  const wet=this.surface==='water',mud=this.surface==='mud',depth=waterDepthAt(this.x,this.z)
+  const wet=this.surface==='water',mud=this.surface==='mud'||this.surface==='swamp',depth=waterDepthAt(this.x,this.z)
   const intake=(this.snorkel?1.56:.47)+(this.raised?.09:0)
   this.intake=clamp(this.intake+dt*(depth>intake?(speed<3.2?1:.38):-2),0,3.2)
   if(this.intake>=3)this.stalled=true
@@ -218,7 +218,7 @@ export class VehiclePhysics{
    const driven=drives(w.axle)
    const forward=this.v+a*this.omega,right=this.side+b*this.omega
    const slip=(right*cos(w.angle)-forward*sin(w.angle))/Math.max(2.25,abs(forward))
-   const mu=(w.surface==="mud"?(this.tyres?1.38:1)*(crawl?1.39:1):1)*friction[w.surface]*s.grip*base*(1-.23*w.wetness-.13*w.depth)
+   const mu=(w.surface==="mud"||w.surface==="swamp"?(this.tyres?1.38:1)*(crawl?1.39:1):1)*friction[w.surface]*s.grip*base*(1-.23*w.wetness-.13*w.depth)
    const limit=mu*w.load/m
    const demand=driven?drive/drivenCount:0
    const driveSlip=driven?demand/Math.max(.1,limit):0
@@ -231,7 +231,7 @@ export class VehiclePhysics{
    if(!w.ground)continue
    const lateral=-limit*slipForce(slip*5.8)*(hand&&w.axle?.13:this.lock?.94:1)*Math.sqrt(Math.max(.2,1-(power/(limit+.01))**2*.78))
    const stop=(this.brake?(hand?10:8)*Math.min(1,mu*1.45)*(w.surface==="asphalt"?1-w.wetness*.48:1):0)
-   const sink=w.surface==='mud'?w.wetness*(.47+abs(w.slip)*.9+.058*speed+.004*speed*speed):0
+   const sink=(w.surface==='mud'||w.surface==='swamp')?w.wetness*((w.surface==='swamp'?.92:.47)+abs(w.slip)*(w.surface==='swamp'?1.2:.9)+.058*speed+.004*speed*speed):0
    const bow=w.depth*(.125*speed+.026*speed*speed)
    const rolling=drag[w.surface]*(this.awd?1:1.19)+sink*(crawl?(this.lowRange?.21:.36):this.awd?.73:1.19)+bow+this.load/m*.54
    const frictionForce=-clamp(this.v*6,-1,1)*(rolling+stop)*clamp(w.load/(m*9.81),0,.53)

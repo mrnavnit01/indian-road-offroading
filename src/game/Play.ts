@@ -170,8 +170,8 @@ export class Play{
    if(explicit)e.notice('Stop in the green service ring');return
   }
   const price=Math.ceil((100-p.fuel)*1.4+(100-p.hull)*2+p.dirt*30)
-  if(u.cash>=price){u.cash-=price;u.save();p.fuel=p.hull=100;p.dirt=0;e.damage.repair(e.active,p);e.notice('Service · ₹'+price)}
-  else {p.fuel=Math.max(25,p.fuel);p.hull=Math.max(35,p.hull);p.dirt=0;e.notice('Free emergency reserve')}
+  if(u.cash>=price){u.cash-=price;u.save();p.fuel=p.hull=100;p.dirt=0;e.damage.repair(e.active,p);e.audio.serviceSFX();e.notice('Service · ₹'+price)}
+  else {p.fuel=Math.max(25,p.fuel);p.hull=Math.max(35,p.hull);p.dirt=0;e.audio.serviceSFX();e.notice('Free emergency reserve')}
   p.stalled=false;p.intake=0
  }
  status(){

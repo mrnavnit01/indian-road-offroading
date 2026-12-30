@@ -4,7 +4,7 @@ export const clamp=(x:number,low:number,high:number)=>Number.isFinite(x)?Math.ma
 export const mix=(a:number,b:number,t:number)=>a+(b-a)*t
 export const smooth=(a:number,b:number,x:number)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 export function rng(seed=341714){return ()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296}
-export type Surface='asphalt'|'gravel'|'mud'|'water'|'rock'|'wood'|'snow'|'sand'
+export type Surface='asphalt'|'gravel'|'mud'|'swamp'|'water'|'rock'|'wood'|'snow'|'sand'
 export type Point=[number,number]
 export const spawn:Point=[2.1,145]
 export const parkingBays:Point[]=[[9,134],[9,141],[9,146],[-4.5,155],[-4.6,132], [17,130],[17,138],[17,146],[17,154],[17,162],[25,130],[25,140],[25,150],[25,164],[25,176]]
